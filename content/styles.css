@@ -1,0 +1,244 @@
+/**
+ * Dual Subtitle Overlay Styles
+ */
+
+/* Main overlay container */
+.dual-subtitle-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* Allow clicks to pass through */
+  z-index: 9999;
+  font-family: 'YouTube Noto', Roboto, Arial, sans-serif;
+}
+
+/* Common subtitle styling */
+.dual-sub-top,
+.dual-sub-bottom {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 1.5em;
+  line-height: 1.4;
+  color: #ffffff;
+  text-shadow:
+    -2px -2px 0 #000000,
+    2px -2px 0 #000000,
+    -2px 2px 0 #000000,
+    2px 2px 0 #000000,
+    0 0 4px rgba(0, 0, 0, 0.8);
+  padding: 8px 16px;
+  background: rgba(0, 0, 0, 0.75);
+  border-radius: 4px;
+  max-width: 80%;
+  transition: opacity 0.2s ease-in-out;
+  word-wrap: break-word;
+  box-sizing: border-box;
+}
+
+/* Top subtitle positioning */
+.dual-sub-top {
+  top: 10%;
+}
+
+/* Bottom subtitle positioning */
+.dual-sub-bottom {
+  bottom: 15%; /* Above YouTube controls */
+}
+
+/* Fullscreen adjustments */
+.ytp-fullscreen .dual-sub-top {
+  top: 5%;
+  font-size: 2.5em;
+}
+
+.ytp-fullscreen .dual-sub-bottom {
+  bottom: 10%;
+  font-size: 2.5em;
+}
+
+/* Theater mode adjustments */
+.ytp-big-mode .dual-sub-top,
+.theater-mode .dual-sub-top {
+  top: 8%;
+  font-size: 2em;
+}
+
+.ytp-big-mode .dual-sub-bottom,
+.theater-mode .dual-sub-bottom {
+  bottom: 12%;
+  font-size: 2em;
+}
+
+/* Hide when empty */
+.dual-sub-top:empty,
+.dual-sub-bottom:empty {
+  opacity: 0 !important;
+}
+
+/* Language selector UI */
+.dual-subs-control-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  opacity: 0.9;
+  transition: opacity 0.2s;
+}
+
+.dual-subs-control-button:hover {
+  opacity: 1;
+}
+
+.dual-subs-control-button svg {
+  width: 24px;
+  height: 24px;
+  fill: white;
+}
+
+/* Language selector modal */
+.dual-subs-modal {
+  position: absolute;
+  bottom: 60px;
+  right: 12px;
+  background: rgba(28, 28, 28, 0.95);
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 280px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  z-index: 10000;
+  pointer-events: auto;
+  color: white;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+}
+
+.dual-subs-modal-header {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dual-subs-modal-row {
+  margin-bottom: 12px;
+}
+
+.dual-subs-modal-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.dual-subs-modal-select {
+  width: 100%;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+
+.dual-subs-modal-select:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.dual-subs-modal-select:focus {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.dual-subs-modal-select option {
+  background: #1c1c1c;
+  color: white;
+}
+
+.dual-subs-modal-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.dual-subs-toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.dual-subs-toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.dual-subs-toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.2);
+  transition: 0.3s;
+  border-radius: 24px;
+}
+
+.dual-subs-toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+}
+
+.dual-subs-toggle-switch input:checked + .dual-subs-toggle-slider {
+  background-color: #2196F3;
+}
+
+.dual-subs-toggle-switch input:checked + .dual-subs-toggle-slider:before {
+  transform: translateX(20px);
+}
+
+/* No captions message */
+.dual-subs-no-captions {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 16px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: center;
+  z-index: 10000;
+}
+
+/* Loading indicator */
+.dual-subs-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 14px;
+  z-index: 10000;
+}

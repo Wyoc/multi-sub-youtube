@@ -1,0 +1,342 @@
+/**
+ * UI Controller - Language selector interface
+ */
+class UIController {
+  constructor(availableTracks, playerContainer) {
+    this.availableTracks = availableTracks || [];
+    this.playerContainer = playerContainer;
+    this.controlButton = null;
+    this.modal = null;
+    this.isModalOpen = false;
+    this.listeners = {};
+
+    this.initialize();
+  }
+
+  /**
+   * Initialize UI controls
+   */
+  initialize() {
+    // Wait for controls to be ready
+    this.waitForControls().then(() => {
+      this.createControlButton();
+      this.createModal();
+      console.log('[DualSubs] UI controller initialized');
+    });
+  }
+
+  /**
+   * Wait for YouTube controls to be ready
+   */
+  async waitForControls() {
+    return new Promise((resolve) => {
+      const check = () => {
+        const controls = this.playerContainer.querySelector('.ytp-right-controls');
+
+        if (controls) {
+          resolve(controls);
+        } else {
+          setTimeout(check, 100);
+        }
+      };
+
+      check();
+    });
+  }
+
+  /**
+   * Create control button in YouTube controls
+   */
+  async createControlButton() {
+    const controls = this.playerContainer.querySelector('.ytp-right-controls');
+
+    if (!controls) {
+      console.error('[DualSubs] Could not find YouTube controls');
+      return;
+    }
+
+    // Remove existing button if any
+    const existing = controls.querySelector('.dual-subs-control-button');
+
+    if (existing) {
+      existing.remove();
+    }
+
+    // Create button
+    this.controlButton = document.createElement('button');
+    this.controlButton.className = 'dual-subs-control-button ytp-button';
+    this.controlButton.title = 'Dual Subtitles';
+    this.controlButton.setAttribute('aria-label', 'Dual Subtitles');
+
+    // Create icon (CC with two lines)
+    this.controlButton.innerHTML = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M19 4H5c-1.11 0-2 .9-2 2v4h2V6h14v4h2V6c0-1.1-.89-2-2-2z"/>
+        <path d="M19 14H5c-1.11 0-2 .9-2 2v4c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2v-4c0-1.1-.89-2-2-2zm0 6H5v-4h14v4z"/>
+        <path d="M7 9h2v1H7zm4 0h2v1h-2zm-4 8h2v1H7zm4 0h2v1h-2z"/>
+      </svg>
+    `;
+
+    // Click handler
+    this.controlButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggleModal();
+    });
+
+    // Insert before the first control element
+    controls.insertBefore(this.controlButton, controls.firstChild);
+  }
+
+  /**
+   * Create language selector modal
+   */
+  createModal() {
+    // Remove existing modal if any
+    const existing = this.playerContainer.querySelector('.dual-subs-modal');
+
+    if (existing) {
+      existing.remove();
+    }
+
+    // Create modal container
+    this.modal = document.createElement('div');
+    this.modal.className = 'dual-subs-modal';
+    this.modal.style.display = 'none';
+
+    // Create modal content
+    this.modal.innerHTML = `
+      <div class="dual-subs-modal-header">Dual Subtitles Settings</div>
+      <div class="dual-subs-modal-row">
+        <label class="dual-subs-modal-label">Top Subtitle</label>
+        <select class="dual-subs-modal-select" id="dual-subs-top-lang">
+          <option value="">None</option>
+        </select>
+      </div>
+      <div class="dual-subs-modal-row">
+        <label class="dual-subs-modal-label">Bottom Subtitle</label>
+        <select class="dual-subs-modal-select" id="dual-subs-bottom-lang">
+          <option value="">None</option>
+        </select>
+      </div>
+      <div class="dual-subs-modal-toggle">
+        <span>Enable Dual Subtitles</span>
+        <label class="dual-subs-toggle-switch">
+          <input type="checkbox" id="dual-subs-enabled" checked>
+          <span class="dual-subs-toggle-slider"></span>
+        </label>
+      </div>
+    `;
+
+    // Populate language options
+    this.populateLanguageSelectors();
+
+    // Add event listeners
+    this.attachModalEventListeners();
+
+    // Append to player container
+    this.playerContainer.appendChild(this.modal);
+
+    // Close modal when clicking outside
+    document.addEventListener('click', (e) => {
+      if (this.isModalOpen &&
+          !this.modal.contains(e.target) &&
+          !this.controlButton.contains(e.target)) {
+        this.closeModal();
+      }
+    });
+  }
+
+  /**
+   * Populate language selector dropdowns
+   */
+  populateLanguageSelectors() {
+    const topSelect = this.modal.querySelector('#dual-subs-top-lang');
+    const bottomSelect = this.modal.querySelector('#dual-subs-bottom-lang');
+
+    // Clear existing options (except "None")
+    topSelect.innerHTML = '<option value="">None</option>';
+    bottomSelect.innerHTML = '<option value="">None</option>';
+
+    // Add available languages
+    this.availableTracks.forEach(track => {
+      const option = document.createElement('option');
+      option.value = track.languageCode;
+      option.textContent = `${track.languageName}${track.isAutoGenerated ? ' (Auto)' : ''}`;
+
+      const optionClone = option.cloneNode(true);
+
+      topSelect.appendChild(option);
+      bottomSelect.appendChild(optionClone);
+    });
+
+    // Load saved preferences
+    this.loadPreferences();
+  }
+
+  /**
+   * Load user preferences from storage
+   */
+  async loadPreferences() {
+    const prefs = await Storage.getLanguagePreferences();
+
+    const topSelect = this.modal.querySelector('#dual-subs-top-lang');
+    const bottomSelect = this.modal.querySelector('#dual-subs-bottom-lang');
+    const enabledToggle = this.modal.querySelector('#dual-subs-enabled');
+
+    if (prefs.topLang) {
+      topSelect.value = prefs.topLang;
+    }
+
+    if (prefs.bottomLang) {
+      bottomSelect.value = prefs.bottomLang;
+    }
+
+    enabledToggle.checked = prefs.enabled !== false;
+  }
+
+  /**
+   * Attach event listeners to modal elements
+   */
+  attachModalEventListeners() {
+    const topSelect = this.modal.querySelector('#dual-subs-top-lang');
+    const bottomSelect = this.modal.querySelector('#dual-subs-bottom-lang');
+    const enabledToggle = this.modal.querySelector('#dual-subs-enabled');
+
+    topSelect.addEventListener('change', () => {
+      this.savePreferences();
+      this.emit('language-change', {
+        position: 'top',
+        languageCode: topSelect.value
+      });
+    });
+
+    bottomSelect.addEventListener('change', () => {
+      this.savePreferences();
+      this.emit('language-change', {
+        position: 'bottom',
+        languageCode: bottomSelect.value
+      });
+    });
+
+    enabledToggle.addEventListener('change', () => {
+      this.savePreferences();
+      this.emit('enabled-change', {
+        enabled: enabledToggle.checked
+      });
+    });
+  }
+
+  /**
+   * Save user preferences to storage
+   */
+  async savePreferences() {
+    const topSelect = this.modal.querySelector('#dual-subs-top-lang');
+    const bottomSelect = this.modal.querySelector('#dual-subs-bottom-lang');
+    const enabledToggle = this.modal.querySelector('#dual-subs-enabled');
+
+    const preferences = {
+      topLang: topSelect.value,
+      bottomLang: bottomSelect.value,
+      enabled: enabledToggle.checked
+    };
+
+    await Storage.setLanguagePreferences(preferences);
+    console.log('[DualSubs] Preferences saved:', preferences);
+  }
+
+  /**
+   * Toggle modal visibility
+   */
+  toggleModal() {
+    if (this.isModalOpen) {
+      this.closeModal();
+    } else {
+      this.openModal();
+    }
+  }
+
+  /**
+   * Open modal
+   */
+  openModal() {
+    this.modal.style.display = 'block';
+    this.isModalOpen = true;
+  }
+
+  /**
+   * Close modal
+   */
+  closeModal() {
+    this.modal.style.display = 'none';
+    this.isModalOpen = false;
+  }
+
+  /**
+   * Update available tracks (when video changes)
+   * @param {Array<Object>} tracks - New available tracks
+   */
+  updateAvailableTracks(tracks) {
+    this.availableTracks = tracks;
+    this.populateLanguageSelectors();
+  }
+
+  /**
+   * Register event listener
+   * @param {string} event - Event name
+   * @param {Function} callback - Callback function
+   */
+  on(event, callback) {
+    if (!this.listeners[event]) {
+      this.listeners[event] = [];
+    }
+    this.listeners[event].push(callback);
+  }
+
+  /**
+   * Emit event to all listeners
+   * @param {string} event - Event name
+   * @param {*} data - Event data
+   */
+  emit(event, data) {
+    if (this.listeners[event]) {
+      for (const callback of this.listeners[event]) {
+        try {
+          callback(data);
+        } catch (error) {
+          console.error(`[DualSubs] Error in ${event} listener:`, error);
+        }
+      }
+    }
+  }
+
+  /**
+   * Get current language selections
+   * @returns {Object} Current selections {topLang, bottomLang, enabled}
+   */
+  getCurrentSelections() {
+    const topSelect = this.modal.querySelector('#dual-subs-top-lang');
+    const bottomSelect = this.modal.querySelector('#dual-subs-bottom-lang');
+    const enabledToggle = this.modal.querySelector('#dual-subs-enabled');
+
+    return {
+      topLang: topSelect.value,
+      bottomLang: bottomSelect.value,
+      enabled: enabledToggle.checked
+    };
+  }
+
+  /**
+   * Clean up UI controller
+   */
+  destroy() {
+    if (this.controlButton && this.controlButton.parentNode) {
+      this.controlButton.parentNode.removeChild(this.controlButton);
+    }
+
+    if (this.modal && this.modal.parentNode) {
+      this.modal.parentNode.removeChild(this.modal);
+    }
+
+    console.log('[DualSubs] UI controller destroyed');
+  }
+}

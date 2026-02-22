@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Dual Subtitles",
+  "version": "1.0.0",
+  "description": "Display two subtitle languages simultaneously on YouTube videos",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*"
+  ],
+  "background": {
+    "scripts": ["background/service-worker.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": [
+        "lib/storage.js",
+        "lib/caption-parser.js",
+        "lib/time-sync.js",
+        "content/caption-manager.js",
+        "content/subtitle-renderer.js",
+        "content/ui-controller.js",
+        "content/youtube-observer.js",
+        "content/content-script.js"
+      ],
+      "css": ["content/styles.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["content/styles.css"],
+      "matches": ["*://*.youtube.com/*"]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+# Claude Code artifacts
+.claude/
+
+# SVG source files (we use PNG for the extension)
+*.svg
+
+# Packaged extension files
+*.zip
+*.xpi
+
+# Node modules (if using npm for development)
+node_modules/
+package-lock.json
+
+# Build artifacts
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Web extension specific
+web-ext-artifacts/
